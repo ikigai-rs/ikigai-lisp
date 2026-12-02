@@ -14,28 +14,39 @@
 //! JSON meta renderer every line below "works", whatever the doors declare, so the kernel
 //! here is built with `Kernel::with_meta_renderer`, and the last test is the witness
 //! that the contract is really being read.
+//!
+//! Two cores, for now (the core 0.5 cascade, wave 2; WAITS FOR ikigai-engine and ikigai-fn on
+//! core 0.5): the engine and `ikigai-fn` are on core 0.4 and this crate on core 0.5, so the
+//! engine's kernel (core 0.4, with the JSON renderer) holds a bridge to every door of
+//! [`space`], which runs in a core 0.5 kernel of its own (`core04_bridge/mod.rs`), and that
+//! space reaches `ikigai-fn` in a third, core 0.4 kernel through the unit tests' bridge
+//! (`src/core04_fn_bridge.rs`). The manifest says when both go.
+
+mod core04_bridge;
+#[path = "../src/core04_fn_bridge.rs"]
+mod core04_fn_bridge;
 
 use std::sync::Arc;
 
 use futures::executor::block_on;
 use ikigai_core::{
-    Description, EndpointSpace, Exact, Fallback, FnEndpoint, Invocation, Kernel, MetaRenderer,
-    ReprType, Representation,
+    EndpointSpace, Exact, Fallback, FnEndpoint, Invocation, ReprType, Representation,
 };
+use ikigai_core_04 as old;
 use ikigai_engine::{Action, Engine};
 
 /// The contract renderer the engine actually asks for. Without it these tests would pass
 /// over doors whose arguments could be named anything.
 struct JsonRenderer;
 
-impl MetaRenderer for JsonRenderer {
+impl old::MetaRenderer for JsonRenderer {
     fn render(
         &self,
-        description: &Description,
-        _target: &ReprType,
-    ) -> ikigai_core::Result<Representation> {
-        Ok(Representation::new(
-            ReprType::new("application/json"),
+        description: &old::Description,
+        _target: &old::ReprType,
+    ) -> old::Result<old::Representation> {
+        Ok(old::Representation::new(
+            old::ReprType::new("application/json"),
             serde_json::to_vec(description).expect("serialize description"),
         ))
     }
@@ -86,13 +97,15 @@ fn space() -> Fallback {
     Fallback::new(vec![
         Arc::new(fixtures),
         Arc::new(ikigai_lisp::space()),
-        Arc::new(ikigai_fn::space()), // `urn:iki:fn:toUpper`, for the README's examples
+        // `urn:iki:fn:toUpper`, for the README's examples: the real ikigai-fn, on core 0.4
+        // behind a bridge until its core 0.5 release, so a program's `(source …)` reaches it.
+        Arc::new(core04_fn_bridge::fn_space()),
     ])
 }
 
 fn engine() -> Engine {
-    Engine::new(Kernel::with_meta_renderer(
-        Arc::new(space()),
+    Engine::new(old::Kernel::with_meta_renderer(
+        Arc::new(core04_bridge::bridged(space())),
         Arc::new(JsonRenderer),
     ))
 }
