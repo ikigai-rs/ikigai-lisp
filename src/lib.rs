@@ -1912,10 +1912,6 @@ fn adapt(value: &SteelVal, depth: usize, max: usize) -> Result<Sexpr> {
     }
 }
 
-// TEST ONLY (the core 0.5 cascade, wave 2): WAITS FOR ikigai-fn's core 0.5 release.
-#[cfg(test)]
-mod core04_fn_bridge;
-
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -1938,8 +1934,7 @@ mod tests {
         }
     }
 
-    /// A kernel that binds the real `ikigai-fn` module (for `urn:iki:fn:toUpper`, through
-    /// the core 0.4 bridge until ikigai-fn is on core 0.5), the
+    /// A kernel that binds the real `ikigai-fn` module (for `urn:iki:fn:toUpper`), the
     /// Lisp eval endpoint, and the denying vault.
     fn kernel() -> Kernel {
         // A no-input constant resource, to exercise single-argument `(source iri)`.
@@ -1963,8 +1958,7 @@ mod tests {
                 .cacheable()
                 .depends_on("urn:test:threaded"))
         });
-        // `ikigai-fn` is on core 0.4 until its core 0.5 release; see `core04_fn_bridge`.
-        let space = crate::core04_fn_bridge::fn_space()
+        let space = ikigai_fn::space()
             .bind(Exact::new("urn:lisp:eval"), eval())
             .bind(Exact::new("urn:test:vault"), DenyingVault)
             .bind(Exact::new("urn:test:ping"), ping)
@@ -2313,8 +2307,7 @@ mod tests {
     #[test]
     fn ttl_opt_in_with_a_clock_yields_a_deadline() {
         // Rule: `(cacheable/ttl secs expr)` under a kernel WITH a clock → `At(now + secs)`.
-        // `ikigai-fn` is on core 0.4 until its core 0.5 release; see `core04_fn_bridge`.
-        let space = crate::core04_fn_bridge::fn_space().bind(Exact::new("urn:lisp:eval"), eval());
+        let space = ikigai_fn::space().bind(Exact::new("urn:lisp:eval"), eval());
         let k = Kernel::new(Arc::new(space)).with_clock(Arc::new(FixedClock(1_000)));
         let req = Request::new(Verb::Source, Iri::parse("urn:lisp:eval").unwrap()).with_arg(
             "in",
