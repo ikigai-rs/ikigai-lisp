@@ -973,7 +973,7 @@ impl CacheHint {
     fn resolve(&self, inv: &Invocation<'_>) -> Expiry {
         match self {
             CacheHint::Permanent => Expiry::Never,
-            CacheHint::Ttl(secs) => match inv.now() {
+            CacheHint::Ttl(secs) => match inv.operational_now() {
                 Some(now) => Expiry::At(now.plus_millis(secs.saturating_mul(1000))),
                 None => Expiry::Always,
             },
@@ -2319,6 +2319,37 @@ mod tests {
             rep.expiry,
             Expiry::At(ikigai_core::Time::from_millis(301_000))
         );
+    }
+
+    #[test]
+    fn ttl_opt_in_is_cached_until_its_deadline() {
+        use std::sync::atomic::{AtomicU64, Ordering};
+
+        struct AdvancingClock(AtomicU64);
+        impl ikigai_core::Clock for AdvancingClock {
+            fn now(&self) -> ikigai_core::Time {
+                ikigai_core::Time::from_millis(self.0.load(Ordering::SeqCst))
+            }
+        }
+
+        let clock = Arc::new(AdvancingClock(AtomicU64::new(1_000)));
+        let space = ikigai_fn::space().bind(Exact::new("urn:lisp:eval"), eval());
+        let k = Kernel::new(Arc::new(space)).with_clock(clock.clone());
+        let cap = lisp_cap();
+        let req = || {
+            Request::new(Verb::Source, Iri::parse("urn:lisp:eval").unwrap()).with_arg(
+                "in",
+                ArgRef::Inline(b"(cacheable/ttl 300 (+ 1 2))".to_vec()),
+            )
+        };
+
+        assert!(!k.is_cached(&req(), &cap));
+        assert_eq!(block_on(k.issue(req(), &cap)).unwrap().bytes, b"3");
+        clock.0.store(300_999, Ordering::SeqCst);
+        assert!(k.is_cached(&req(), &cap), "cached within the TTL");
+        assert_eq!(block_on(k.issue(req(), &cap)).unwrap().bytes, b"3");
+        clock.0.store(301_000, Ordering::SeqCst);
+        assert!(!k.is_cached(&req(), &cap), "expired at the deadline");
     }
 
     #[test]
