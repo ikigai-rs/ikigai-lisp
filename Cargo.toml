@@ -76,25 +76,18 @@ ikigai-sign = "0.7.0"
 # 0.7.0 is its core 0.5 release.
 ikigai-throttle = "0.7.0"
 # A real sibling proves verb-as-function across a module boundary.
-# 0.12.0 is its core 0.4 release. WAITS FOR ikigai-fn's core 0.5 release (the core 0.5
-# cascade, wave 2): until then the unit tests in `src/lib.rs` run it in a core 0.4 kernel
-# of its own (`ikigai-core-04` below) behind a text-only bridge (`src/core04_fn_bridge.rs`).
-ikigai-fn = "0.12.0"
+# 0.13.0 is its core 0.5 release (core 0.5 cascade cleanup, ledger #4643): the unit tests
+# bind it directly again, in the same kernel as this crate.
+ikigai-fn = "0.13.0"
 # The real SPARQL engine runs the compiled-query oracle end to end.
 # 0.7.0 is its core 0.5 release.
 ikigai-sparql = "0.7.0"
 # The real REPL engine proves positional and piped routing (`tests/pipeline.rs`).
 # core 0.4 cascade restore (ledger #3935): 0.6.0 is its core 0.4 release, so the engine and
 # this crate share one kernel again and the test-only core 0.3 alias and bridge are gone.
-# WAITS FOR ikigai-engine's core 0.5 release (the core 0.5 cascade, wave 2): 0.6.0 is on
-# core 0.4, so `tests/pipeline.rs` runs it in a core 0.4 kernel of its own (`ikigai-core-04`)
-# with this crate's core 0.5 doors behind a text-only bridge (`tests/core04_bridge/mod.rs`).
-ikigai-engine = "0.6.0"
-# TEST ONLY (the core 0.5 cascade, wave 2): the OLD core, for the two dev-dependencies still
-# on core 0.4, ikigai-engine and ikigai-fn. Requests, bytes, descriptions and expiries cross
-# as text; no core type crosses. Remove this alias, `src/core04_fn_bridge.rs` and
-# `tests/core04_bridge/` when ikigai-engine and ikigai-fn publish their core 0.5 releases.
-ikigai-core-04 = { package = "ikigai-core", version = "0.4.3" }
+# core 0.5 cascade cleanup (ledger #4643): 0.8.0 is its core 0.5 release, so the engine and
+# this crate share one kernel again and the test-only core 0.4 alias and bridges are gone.
+ikigai-engine = "0.8.0"
 # The engine reads each contract as `Meta as=application/json`; the test kernel must answer,
 # or the engine fails OPEN and routes every value to `in`, proving nothing.
 serde_json = "1"
